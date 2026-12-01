@@ -231,11 +231,11 @@ h2{font-size:16px;font-weight:700;margin-bottom:8px}
 <script>
 
 const SK="paint_factory_v2";
-let S={materials:[],history:[],savedFormulas:[],approvedFormulas:[],tasks:[],archivedHistory:{},customers:[],sales:[],projects:[],vouchers:[],formulaCats:[],quotes:[],notes:[],research:[]};
+let S={materials:[],history:[],savedFormulas:[],approvedFormulas:[],tasks:[],archivedHistory:{},customers:[],sales:[],projects:[],vouchers:[],formulaCats:[],quotes:[],notes:[],research:[],accounting:{accounts:[],entries:[]}};
 let currentView="home",applyingId=null,editingMatId=null,editingFormulaId=null;
 
 function save(){try{syncMeta();}catch(e){}try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){showAlert("تعذّر حفظ البيانات على هذا الجهاز! صدّر نسخة احتياطية الآن","error");}updateWarnings();}
-function load(){try{const s=localStorage.getItem(SK);if(s){const p=JSON.parse(s);S={materials:p.materials||[],history:p.history||[],savedFormulas:p.savedFormulas||[],approvedFormulas:p.approvedFormulas||[],tasks:p.tasks||[],archivedHistory:p.archivedHistory||{},customers:p.customers||[],sales:p.sales||[],projects:p.projects||[],vouchers:p.vouchers||[],formulaCats:p.formulaCats||[],quotes:p.quotes||[],notes:p.notes||[],research:p.research||[]};migrateOldEntries();}}catch(e){}}
+function load(){try{const s=localStorage.getItem(SK);if(s){const p=JSON.parse(s);S={materials:p.materials||[],history:p.history||[],savedFormulas:p.savedFormulas||[],approvedFormulas:p.approvedFormulas||[],tasks:p.tasks||[],archivedHistory:p.archivedHistory||{},customers:p.customers||[],sales:p.sales||[],projects:p.projects||[],vouchers:p.vouchers||[],formulaCats:p.formulaCats||[],quotes:p.quotes||[],notes:p.notes||[],research:p.research||[],accounting:p.accounting||{accounts:[],entries:[]}};migrateOldEntries();}}catch(e){}}
 
 let aT;
 function showAlert(msg,type){const el=document.getElementById("alertBox");el.textContent=msg;el.style.background=type==="error"?"#ef4444":"#22c55e";el.style.display="block";clearTimeout(aT);aT=setTimeout(()=>el.style.display="none",3000);}
@@ -263,7 +263,7 @@ function showView(v,np){
 }
 window.addEventListener("popstate",e=>{navDepth=Math.max(0,navDepth-1);showView((e.state&&e.state.v)||"home",true);});
 try{history.replaceState({v:"home"},"");}catch(e){}
-const VT={home:"الرئيسية",inventory:"المخزون",addMaterial:"إضافة مواد",savedFormulas:"الخلطات",approvedFormulas:"الخلطات المعتمدة",history:"سجل الخلطات",maintenance:"المواعيد",sales:"المبيعات",customers:"العملاء",projects:"المشاريع",receipts:"سندات القبض",formulaCat:"تصنيف الخلطات",quotes:"عروض الأسعار و PI",quoteForm:"عرض سعر / PI",payments:"سندات الصرف",notes:"الملاحظات",noteForm:"ملاحظة",research:"الأبحاث",resForm:"بحث",more:"المزيد"};
+const VT={home:"الرئيسية",inventory:"المخزون",addMaterial:"إضافة مواد",savedFormulas:"الخلطات",approvedFormulas:"الخلطات المعتمدة",history:"سجل الخلطات",maintenance:"المواعيد",sales:"المبيعات",customers:"العملاء",projects:"المشاريع",receipts:"سندات القبض",accounting:"المحاسبة",formulaCat:"تصنيف الخلطات",quotes:"عروض الأسعار و PI",quoteForm:"عرض سعر / PI",payments:"سندات الصرف",notes:"الملاحظات",noteForm:"ملاحظة",research:"الأبحاث",resForm:"بحث",more:"المزيد"};
 function updChrome(){
   const bb=document.getElementById("backBtn");if(bb)bb.style.display=currentView==="home"?"none":"flex";
   const h=document.getElementById("hsub");if(h)h.textContent=currentView==="home"?"إدارة المخزون والخلطات":(VT[currentView]||"");
@@ -315,7 +315,7 @@ function importData(e){
       const p=JSON.parse(ev.target.result);
       if(!Array.isArray(p.materials)){showAlert("ملف غير صحيح","error");return;}
       if(!confirm("سيتم استبدال كل البيانات الحالية ببيانات الملف. هل تريد المتابعة؟"))return;
-      S={materials:p.materials||[],history:p.history||[],savedFormulas:p.savedFormulas||[],approvedFormulas:p.approvedFormulas||[],tasks:p.tasks||[],archivedHistory:p.archivedHistory||{},customers:p.customers||[],sales:p.sales||[],projects:p.projects||[],vouchers:p.vouchers||[],formulaCats:p.formulaCats||[],quotes:p.quotes||[],notes:p.notes||[],research:p.research||[]};
+      S={materials:p.materials||[],history:p.history||[],savedFormulas:p.savedFormulas||[],approvedFormulas:p.approvedFormulas||[],tasks:p.tasks||[],archivedHistory:p.archivedHistory||{},customers:p.customers||[],sales:p.sales||[],projects:p.projects||[],vouchers:p.vouchers||[],formulaCats:p.formulaCats||[],quotes:p.quotes||[],notes:p.notes||[],research:p.research||[],accounting:p.accounting||{accounts:[],entries:[]}};
       if(p.fileData){for(const id in p.fileData){try{const b=await (await fetch(p.fileData[id])).blob();await putFile(id,b);}catch(e){}}}
       migrateOldEntries();save();render();showAlert("تم الاستيراد ✅");
     }catch{showAlert("خطأ في الملف","error");}
@@ -718,6 +718,7 @@ function rMore(c){
     r.innerHTML='<span class="mi">'+ico(ic,20)+'</span><span style="flex:1;text-align:right"><b>'+t+'</b><small>'+sub+'</small></span>'+(n?'<span class="tag t-gy">'+n+'</span>':'')+'<span style="color:var(--mu)">‹</span>';
     r.onclick=()=>showView(v);c.appendChild(r);
   });
+  (()=>{const r=el("button",{class:"mrow"});r.innerHTML='<span class="mi">'+ico("cash",20)+'</span><span style="flex:1;text-align:right"><b>المحاسبة — دفتر القيود</b><small>دليل الحسابات والقيود اليومية وكشف الحساب وميزان المراجعة</small></span><span style="color:var(--mu)">‹</span>';r.onclick=()=>showView("accounting");c.appendChild(r);})();
   const bk=card();
   bk.innerHTML='<div style="font-weight:700;margin-bottom:4px">النسخ الاحتياطية</div><div style="font-size:11.5px;color:var(--mu);margin-bottom:8px;line-height:1.6">البيانات محفوظة على هذا الجهاز فقط. صدّر نسخة بشكل دوري، وبتشمل الصور والملفات المرفقة.</div>';
   const br=div("row");
@@ -1842,10 +1843,41 @@ async function pdfVch(id){
   showAlert("✅ تم إنشاء "+lb+". افتحه من التنزيلات");
 }
 
+/* ===== Accounting foundation: manual double-entry journal ===== */
+const ACCT_SEED=[
+ ["1000","الصندوق","asset"],["1010","البنك","asset"],["1100","العملاء","asset"],["1200","المخزون","asset"],["1300","ضريبة مدخلات","asset"],
+ ["2000","الموردون","liability"],["2100","ضريبة مخرجات","liability"],["2200","ضريبة مستحقة","liability"],
+ ["3000","رأس المال","equity"],["3100","الأرباح المبقاة","equity"],
+ ["4000","إيرادات المبيعات","revenue"],["4100","إيرادات المشاريع والخدمات","revenue"],
+ ["5000","تكلفة البضاعة المباعة","expense"],["5100","تكلفة المواد والإنتاج","expense"],["5200","مصروفات تشغيلية","expense"],["5300","مصروفات إدارية","expense"],["5400","مصروفات أخرى","expense"]
+];
+function acctInit(){if(!S.accounting)S.accounting={accounts:[],entries:[]};if(!Array.isArray(S.accounting.accounts))S.accounting.accounts=[];if(!Array.isArray(S.accounting.entries))S.accounting.entries=[];if(!S.accounting.accounts.length)S.accounting.accounts=ACCT_SEED.map(a=>({id:"a"+a[0],code:a[0],name:a[1],type:a[2],active:true,system:true}));}
+function acctMoney(n){return (Number(n)||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function acctType(t){return ({asset:"أصول",liability:"التزامات",equity:"حقوق ملكية",revenue:"إيرادات",expense:"مصروفات"})[t]||t;}
+function acctTotals(){acctInit();const m={};S.accounting.accounts.forEach(a=>m[a.id]={debit:0,credit:0,balance:0});S.accounting.entries.filter(e=>e.posted!==false).forEach(e=>(e.lines||[]).forEach(l=>{if(!m[l.accountId])m[l.accountId]={debit:0,credit:0,balance:0};m[l.accountId].debit+=+l.debit||0;m[l.accountId].credit+=+l.credit||0;}));S.accounting.accounts.forEach(a=>{const x=m[a.id];x.balance=(a.type==="asset"||a.type==="expense")?x.debit-x.credit:x.credit-x.debit;});return m;}
+function acctAddLine(host){const row=div("grid2","display:grid;grid-template-columns:1.5fr .8fr .8fr auto;gap:5px;margin:6px 0;align-items:center");const opts=S.accounting.accounts.filter(a=>a.active!==false).map(a=>'<option value="'+a.id+'">'+esc(a.code+" — "+a.name)+'</option>').join("");row.innerHTML='<select class="inp a-account">'+opts+'</select><input class="inp a-debit" type="number" min="0" step="0.01" placeholder="مدين"><input class="inp a-credit" type="number" min="0" step="0.01" placeholder="دائن"><button class="btn-danger a-remove" type="button">×</button>';row.querySelector(".a-remove").onclick=()=>{if(host.children.length>2)row.remove();};host.appendChild(row);}
+function acctSaveEntry(){const date=document.getElementById("aDate").value,desc=document.getElementById("aDesc").value.trim(),host=document.getElementById("aLines");const lines=[...host.children].map(r=>({accountId:r.querySelector(".a-account").value,debit:+r.querySelector(".a-debit").value||0,credit:+r.querySelector(".a-credit").value||0})).filter(l=>l.debit||l.credit);const d=lines.reduce((s,l)=>s+l.debit,0),c=lines.reduce((s,l)=>s+l.credit,0);if(!date||!desc||lines.length<2){showAlert("أدخل التاريخ والبيان وسطرين على الأقل","error");return;}if(lines.some(l=>l.debit<0||l.credit<0||(l.debit>0&&l.credit>0))||Math.abs(d-c)>0.005||d<=0){showAlert("القيد غير متوازن. يجب أن يتساوى المدين والدائن، وكل سطر في جهة واحدة","error");return;}S.accounting.entries.unshift({id:"je"+Date.now(),number:"JE-"+(S.accounting.entries.length+1),date,description:desc,lines,totalDebit:+d.toFixed(2),totalCredit:+c.toFixed(2),posted:true,createdAt:Date.now()});save();render();showAlert("تم حفظ القيد المتوازن");}
+function rAccounting(c){acctInit();const tabs=div("","display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px");[["overview","ملخص"],["journal","قيد جديد"],["ledger","ميزان المراجعة"],["accounts","دليل الحسابات"]].forEach(([v,t])=>{const b=el("button",{class:"chip"+(acctTab===v?" on":"")},t);b.onclick=()=>{acctTab=v;render();};tabs.appendChild(b);});c.appendChild(el("h2",{style:"margin-bottom:8px"},"📒 المحاسبة"));c.appendChild(tabs);
+ const totals=acctTotals(),entries=S.accounting.entries;
+ if(acctTab==="overview"){
+  const debit=entries.reduce((s,e)=>s+(+e.totalDebit||0),0),credit=entries.reduce((s,e)=>s+(+e.totalCredit||0),0);const st=div("hstats");[[entries.length,"قيد يومي"],[acctMoney(debit),"إجمالي المدين"],[acctMoney(credit),"إجمالي الدائن"]].forEach(([n,t])=>{const x=div("hs");x.innerHTML='<b>'+n+'</b><span>'+t+'</span>';st.appendChild(x);});c.appendChild(st);
+  const note=card();note.innerHTML='<b>مرحلة تأسيسية — دفتر قيود مزدوج</b><p style="color:var(--mu);line-height:1.8;margin-top:6px">هذا الدفتر مستقل حالياً عن عمليات المبيعات والمخزون والسندات. لا تُعتبر التقارير منه قوائم مالية نهائية حتى نكمل الربط والافتتاحيات ومراجعة الضرائب.</p>';c.appendChild(note);
+  c.appendChild(el("h3",{style:"margin:12px 0 8px"},"آخر القيود"));entries.slice(0,8).forEach(e=>{const x=card();x.innerHTML='<b>'+esc(e.number)+" — "+esc(e.description)+'</b><div style="color:var(--mu);margin-top:5px">'+esc(e.date)+' · مدين '+acctMoney(e.totalDebit)+' · دائن '+acctMoney(e.totalCredit)+'</div>';c.appendChild(x);});if(!entries.length)c.appendChild(el("div",{class:"empty"},"لا توجد قيود بعد. ابدأ بإضافة أول قيد."));
+ }else if(acctTab==="journal"){
+  const box=card();box.innerHTML='<label class="lbl">تاريخ القيد</label><input id="aDate" class="inp" type="date" value="'+todayStr()+'"><label class="lbl" style="margin-top:8px">البيان</label><input id="aDesc" class="inp" placeholder="مثال: إثبات مصروف إيجار"><div style="display:grid;grid-template-columns:1.5fr .8fr .8fr auto;gap:5px;margin-top:12px;color:var(--mu);font-size:11px"><span>الحساب</span><span>مدين</span><span>دائن</span><span></span></div><div id="aLines"></div><button id="aAdd" class="btn btn-ghost" style="width:100%;margin-top:6px">＋ إضافة سطر</button><div id="aBalance" style="margin:10px 0;color:var(--mu)">يجب توازن طرفي القيد</div><button id="aSave" class="btn" style="width:100%">حفظ القيد</button>';c.appendChild(box);const host=box.querySelector("#aLines");acctAddLine(host);acctAddLine(host);box.querySelector("#aAdd").onclick=()=>acctAddLine(host);box.querySelector("#aSave").onclick=acctSaveEntry;
+ }else if(acctTab==="ledger"){
+  const rows=S.accounting.accounts.map(a=>{const t=totals[a.id]||{debit:0,credit:0,balance:0};return[a,t];});const sumD=rows.reduce((s,x)=>s+x[1].debit,0),sumC=rows.reduce((s,x)=>s+x[1].credit,0);const x=card();x.innerHTML='<b>ميزان المراجعة — من القيود المسجلة</b><div style="overflow:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="text-align:right">الحساب</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead><tbody>'+rows.map(([a,t])=>'<tr style="border-top:1px solid var(--bd)"><td style="padding:7px 2px">'+esc(a.code+" "+a.name)+'</td><td style="text-align:center">'+acctMoney(t.debit)+'</td><td style="text-align:center">'+acctMoney(t.credit)+'</td><td style="text-align:center">'+acctMoney(t.balance)+'</td></tr>').join("")+'</tbody><tfoot><tr style="font-weight:bold;border-top:2px solid var(--bd)"><td>الإجمالي</td><td>'+acctMoney(sumD)+'</td><td>'+acctMoney(sumC)+'</td><td>—</td></tr></tfoot></table></div>';c.appendChild(x);
+ }else{
+  const add=card();add.innerHTML='<b>إضافة حساب جديد</b><div class="grid2" style="margin-top:8px"><input id="acCode" class="inp" placeholder="رقم الحساب"><input id="acName" class="inp" placeholder="اسم الحساب"></div><select id="acType" class="inp" style="margin-top:7px"><option value="asset">أصول</option><option value="liability">التزامات</option><option value="equity">حقوق ملكية</option><option value="revenue">إيرادات</option><option value="expense">مصروفات</option></select><button id="acAdd" class="btn" style="width:100%;margin-top:8px">إضافة الحساب</button>';c.appendChild(add);add.querySelector("#acAdd").onclick=()=>{const code=add.querySelector("#acCode").value.trim(),name=add.querySelector("#acName").value.trim(),type=add.querySelector("#acType").value;if(!code||!name||S.accounting.accounts.some(a=>a.code===code)){showAlert("أدخل رقم واسم حساب غير مكررين","error");return;}S.accounting.accounts.push({id:"a"+Date.now(),code,name,type,active:true,system:false});save();render();showAlert("تمت إضافة الحساب");};
+  S.accounting.accounts.forEach(a=>{const x=card();x.innerHTML='<b>'+esc(a.code)+" — "+esc(a.name)+'</b><div style="color:var(--mu);margin-top:4px">'+acctType(a.type)+(a.system?" · حساب أساسي":"")+'</div>';c.appendChild(x);});
+ }
+}
+let acctTab="overview";
+
 function render(){
   const c=document.getElementById("mainContent");
   if(!c)return;
-  const fns={notes:rNotes,noteForm:rNoteForm,research:rResearch,resForm:rResForm,quotes:rQuotes,quoteForm:rQuoteForm,formulaCat:rFormulaCat,receipts:rReceipts,payments:rPayments,home:rHome,more:rMore,projects:rProjects,inventory:rInv,addMaterial:rAdd,savedFormulas:rSaved,approvedFormulas:rApproved,history:rHistory,maintenance:rMaint,sales:rSales,customers:rCustomers};
+  const fns={accounting:rAccounting,notes:rNotes,noteForm:rNoteForm,research:rResearch,resForm:rResForm,quotes:rQuotes,quoteForm:rQuoteForm,formulaCat:rFormulaCat,receipts:rReceipts,payments:rPayments,home:rHome,more:rMore,projects:rProjects,inventory:rInv,addMaterial:rAdd,savedFormulas:rSaved,approvedFormulas:rApproved,history:rHistory,maintenance:rMaint,sales:rSales,customers:rCustomers};
   const fn=fns[currentView]||rInv;
   c.innerHTML="";
   fn(c);
